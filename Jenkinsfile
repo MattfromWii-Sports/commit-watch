@@ -4,7 +4,7 @@ pipeline {
     stages {
         stage('Test Print') {
             steps {
-                echo 'Hello from Jenkins! Webhook trigger is working.'
+                echo 'Hello from Jenkins! Webhook trigger is working!'
             }
         }
     }
