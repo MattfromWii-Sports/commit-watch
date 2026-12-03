@@ -3,11 +3,15 @@ pipeline {
 
     environment {
         APP_NAME = 'commit-watch'
+
+        // Bot token pulled from Jenkins global credentials
         WEBEX_BOT_TOKEN = credentials('webex-bot-token')
-        // WEBEX_ROOM_ID   = credentials('webex-room-id')
+        // WEBEX_ROOM_ID   = credentials('')
     }
 
     stages {
+
+        // Print basic build context so commits and branches are easy to trace in console logs
         stage('Checkout & Info') {
             steps {
                 echo "Starting CI/CD build for ${APP_NAME}"
@@ -15,6 +19,7 @@ pipeline {
             }
         }
 
+        // Set up an isolated Python virtual environment and install project dependencies
         stage('Install Dependencies') {
             steps {
                 sh '''
@@ -26,6 +31,7 @@ pipeline {
             }
         }
 
+        // Run the unit tests inside the virtual environment
         stage('Run Unit Tests') {
             steps {
                 sh '''
@@ -36,12 +42,13 @@ pipeline {
         }
     }
 
+    // Temporary post-build placeholders
     post {
         success {
-            sh '. .venv/bin/activate && python3 scripts/notify_webex.py --status SUCCESS'
+            echo "[PLACEHOLDER] Build succeeded for ${APP_NAME} (#${env.BUILD_NUMBER}). Webex notification pending."
         }
         failure {
-            sh '. .venv/bin/activate && python3 scripts/notify_webex.py --status FAILURE'
+            echo "[PLACEHOLDER] Build failed for ${APP_NAME} (#${env.BUILD_NUMBER}). Webex notification pending."
         }
     }
 }
