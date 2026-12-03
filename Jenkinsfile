@@ -3,6 +3,8 @@ pipeline {
 
     environment {
         APP_NAME = 'commit-watch'
+        WEBEX_BOT_TOKEN = credentials('webex-bot-token')
+        WEBEX_ROOM_ID   = credentials('webex-room-id')
     }
 
     stages {
@@ -36,10 +38,10 @@ pipeline {
 
     post {
         success {
-            echo 'Unit tests PASSED. Ready to send Webex success alert.'
+            sh '. .venv/bin/activate && python3 scripts/notify_webex.py --status SUCCESS'
         }
         failure {
-            echo 'Build or unit tests FAILED. Ready to send Webex failure alert.'
+            sh '. .venv/bin/activate && python3 scripts/notify_webex.py --status FAILURE'
         }
     }
 }
