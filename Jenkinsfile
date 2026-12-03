@@ -4,7 +4,7 @@ pipeline {
     environment {
         APP_NAME = 'commit-watch'
         WEBEX_BOT_TOKEN = credentials('webex-bot-token')
-        WEBEX_ROOM_ID   = credentials('webex-room-id')
+        // WEBEX_ROOM_ID   = credentials('webex-room-id')
     }
 
     stages {
