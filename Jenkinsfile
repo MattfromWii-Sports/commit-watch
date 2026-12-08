@@ -6,6 +6,11 @@ pipeline {
         IMAGE_NAME = "matthewdocker26/commit-watch"
         WEBEX_BOT_TOKEN = credentials('webex-bot-token')
         DOCKERHUB_CREDS = credentials('DOCKERHUB_CREDS')
+        // WEBEX_ROOM_ID   = credentials('')
+        
+        // API keys from Jenkins credentials
+        ABUSEIPDB_API_KEY = credentials('abuseipdb-api-key')
+        VIRUSTOTAL_API_KEY = credentials('virustotal-api-key')
     }
 
     stages {
@@ -21,12 +26,22 @@ pipeline {
             }
         }
 
-        stage('Virtual Environment Setup') {
+        stage('Setup and Install Dependencies') {
             steps {
                 sh '''
+                    # Create virtual environment
                     python3 -m venv ${VENV_DIR}
-                    ${VENV_DIR}/bin/pip install --upgrade pip
-                    ${VENV_DIR}/bin/pip install -r requirements.txt
+                    . ${VENV_DIR}/bin/activate
+                    
+                    # Upgrade pip and install dependencies
+                    pip install --upgrade pip
+                    pip install -r app/requirements.txt
+                    
+                    # Create .env file from Jenkins credentials
+                    cat > app/.env << EOF
+                    ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
+                    VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
+                    EOF
                 '''
             }
         }
@@ -34,8 +49,8 @@ pipeline {
         stage('Security and Vulnerability Checks') {
             steps {
                 sh '''
-                    ${VENV_DIR}/bin/pip install bandit
-                    ${VENV_DIR}/bin/bandit -r . -x ./${VENV_DIR},./tests
+                    . ${VENV_DIR}/bin/activate
+                    bandit -c .bandit -r . -x ./${VENV_DIR},./tests
                 '''
             }
         }
@@ -43,8 +58,8 @@ pipeline {
         stage('Unit and Integration Tests') {
             steps {
                 sh '''
-                    ${VENV_DIR}/bin/pip install pytest
-                    ${VENV_DIR}/bin/pytest
+                    . ${VENV_DIR}/bin/activate
+                    pytest tests/ -v
                 '''
             }
         }
