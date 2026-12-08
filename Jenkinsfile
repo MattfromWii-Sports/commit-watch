@@ -53,7 +53,6 @@ pipeline {
             when {
                 allOf {
                     changeRequest()
-                    branch 'main'
                     expression { env.CHANGE_TARGET == 'main' }
                 }
             }
@@ -73,9 +72,7 @@ pipeline {
         always {
             script {
                 def buildStatus = currentBuild.currentResult ?: 'SUCCESS'
-                sh """
-                    ${VENV_DIR}/bin/python scripts/notify_webex.py "${buildStatus}"
-                """
+                echo "Pipeline finished with status: ${buildStatus} (Webex notification script pending teammate)"
             }
         }
     }
