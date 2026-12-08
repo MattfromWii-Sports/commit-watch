@@ -50,7 +50,7 @@ pipeline {
             steps {
                 sh '''
                     . ${VENV_DIR}/bin/activate
-                    bandit -r . -x ./${VENV_DIR},./tests
+                    bandit -c .bandit -r . -x ./${VENV_DIR},./tests
                 '''
             }
         }

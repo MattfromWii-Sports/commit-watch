@@ -47,7 +47,7 @@ def getIpApi(ip=""):
             url += f"/{ip}"
 
         # Query and return JSON response
-        response = requests.get(url)
+        response = requests.get(url, timeout=5)
         return response.json()
 
     except Exception as e:
