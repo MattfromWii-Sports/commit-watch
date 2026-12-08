@@ -2,53 +2,93 @@ pipeline {
     agent any
 
     environment {
-        APP_NAME = 'commit-watch'
-
-        // Bot token pulled from Jenkins global credentials
+        VENV_DIR = ".venv"
+        IMAGE_NAME = "matthewdocker26/commit-watch"
         WEBEX_BOT_TOKEN = credentials('webex-bot-token')
+        DOCKERHUB_CREDS = credentials('DOCKERHUB_CREDS')
         // WEBEX_ROOM_ID   = credentials('')
+        
+        // API keys from Jenkins credentials
+        ABUSEIPDB_API_KEY = credentials('abuseipdb-api-key')
+        VIRUSTOTAL_API_KEY = credentials('virustotal-api-key')
     }
 
     stages {
-
-        // Print basic build context so commits and branches are easy to trace in console logs
-        stage('Checkout & Info') {
+        stage('Checkout and Information') {
             steps {
-                echo "Starting CI/CD build for ${APP_NAME}"
-                echo "Branch: ${env.GIT_BRANCH ?: 'main'} | Commit: ${env.GIT_COMMIT ?: 'unknown'}"
-            }
-        }
-
-        // Set up an isolated Python virtual environment and install project dependencies
-        stage('Install Dependencies') {
-            steps {
+                checkout scm
                 sh '''
-                    python3 -m venv .venv
-                    . .venv/bin/activate
-                    pip install --upgrade pip
-                    pip install -r requirements.txt
+                    echo "Branch: ${BRANCH_NAME}"
+                    echo "Change Target: ${CHANGE_TARGET}"
+                    echo "Commit: $(git rev-parse --short HEAD)"
+                    echo "Author: $(git log -1 --pretty=format:'%an')"
                 '''
             }
         }
 
-        // Run the unit tests inside the virtual environment
-        stage('Run Unit Tests') {
+        stage('Setup and Install Dependencies') {
             steps {
                 sh '''
-                    . .venv/bin/activate
-                    python3 -m unittest discover -s tests -v
+                    # Create virtual environment
+                    python3 -m venv ${VENV_DIR}
+                    . ${VENV_DIR}/bin/activate
+                    
+                    # Upgrade pip and install dependencies
+                    pip install --upgrade pip
+                    pip install -r app/requirements.txt
+                    
+                    # Create .env file from Jenkins credentials
+                    cat > app/.env << EOF
+                    ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
+                    VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
+                    EOF
+                '''
+            }
+        }
+
+        stage('Security and Vulnerability Checks') {
+            steps {
+                sh '''
+                    . ${VENV_DIR}/bin/activate
+                    bandit -c .bandit -r . -x ./${VENV_DIR},./tests
+                '''
+            }
+        }
+
+        stage('Unit and Integration Tests') {
+            steps {
+                sh '''
+                    . ${VENV_DIR}/bin/activate
+                    pytest tests/ -v
+                '''
+            }
+        }
+
+        stage('Docker Image Release') {
+            when {
+                allOf {
+                    changeRequest()
+                    expression { env.CHANGE_TARGET == 'main' }
+                }
+            }
+            steps {
+                sh '''
+                    echo "${DOCKERHUB_CREDS_PSW}" | docker login -u "${DOCKERHUB_CREDS_USR}" --password-stdin
+                    docker build -t ${IMAGE_NAME}:latest -t ${IMAGE_NAME}:${BUILD_NUMBER} .
+                    docker push ${IMAGE_NAME}:latest
+                    docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+                    docker logout
                 '''
             }
         }
     }
 
-    // Temporary post-build placeholders
     post {
-        success {
-            echo "[PLACEHOLDER] Build succeeded for ${APP_NAME} (#${env.BUILD_NUMBER}). Webex notification pending."
-        }
-        failure {
-            echo "[PLACEHOLDER] Build failed for ${APP_NAME} (#${env.BUILD_NUMBER}). Webex notification pending."
+        always {
+            script {
+                def buildStatus = currentBuild.currentResult ?: 'SUCCESS'
+                echo "Pipeline finished with status: ${buildStatus} (Webex notification script pending teammate)"
+            }
         }
     }
 }
