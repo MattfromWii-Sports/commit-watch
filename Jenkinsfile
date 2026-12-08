@@ -11,7 +11,6 @@ pipeline {
         // API keys from Jenkins credentials
         ABUSEIPDB_API_KEY = credentials('abuseipdb-api-key')
         VIRUSTOTAL_API_KEY = credentials('virustotal-api-key')
-        
     }
 
     stages {
@@ -23,20 +22,26 @@ pipeline {
                     echo "Change Target: ${CHANGE_TARGET}"
                     echo "Commit: $(git rev-parse --short HEAD)"
                     echo "Author: $(git log -1 --pretty=format:'%an')"
-                    python3 -m venv .venv
-                    . .venv/bin/activate
-                    pip install --upgrade pip
-                    pip install -r app/requirements.txt
                 '''
             }
         }
 
-        stage('Virtual Environment Setup') {
+        stage('Setup and Install Dependencies') {
             steps {
                 sh '''
+                    # Create virtual environment
                     python3 -m venv ${VENV_DIR}
-                    ${VENV_DIR}/bin/pip install --upgrade pip
-                    ${VENV_DIR}/bin/pip install -r requirements.txt
+                    . ${VENV_DIR}/bin/activate
+                    
+                    # Upgrade pip and install dependencies
+                    pip install --upgrade pip
+                    pip install -r app/requirements.txt
+                    
+                    # Create .env file from Jenkins credentials
+                    cat > app/.env << EOF
+                    ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
+                    VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
+                    EOF
                 '''
             }
         }
@@ -44,8 +49,8 @@ pipeline {
         stage('Security and Vulnerability Checks') {
             steps {
                 sh '''
-                    ${VENV_DIR}/bin/pip install bandit
-                    ${VENV_DIR}/bin/bandit -r . -x ./${VENV_DIR},./tests
+                    . ${VENV_DIR}/bin/activate
+                    bandit -r . -x ./${VENV_DIR},./tests
                 '''
             }
         }
@@ -53,8 +58,8 @@ pipeline {
         stage('Unit and Integration Tests') {
             steps {
                 sh '''
-                    ${VENV_DIR}/bin/pip install pytest
-                    ${VENV_DIR}/bin/pytest
+                    . ${VENV_DIR}/bin/activate
+                    pytest tests/ -v
                 '''
             }
         }
@@ -73,8 +78,6 @@ pipeline {
                     docker push ${IMAGE_NAME}:latest
                     docker push ${IMAGE_NAME}:${BUILD_NUMBER}
                     docker logout
-                    . .venv/bin/activate
-                    python3 -m pytest tests/ -v
                 '''
             }
         }
