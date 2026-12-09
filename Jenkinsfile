@@ -20,6 +20,7 @@ pipeline {
                 sh '''
                     echo "Branch: ${BRANCH_NAME}"
                     echo "Change Target: ${CHANGE_TARGET}"
+                    echo "Change ID: ${CHANGE_ID}"
                     echo "Commit: $(git rev-parse --short HEAD)"
                     echo "Author: $(git log -1 --pretty=format:'%an')"
                 '''
@@ -66,12 +67,13 @@ pipeline {
 
         stage('Docker Image Release') {
             when {
-                allOf {
-                    changeRequest()
-                    expression { env.CHANGE_TARGET == 'main' }
+                anyOf {
+                    branch 'main'
+                    branch 'stage'
                 }
             }
             steps {
+                echo "Triggering Docker release on ${BRANCH_NAME} branch..."
                 sh '''
                     echo "${DOCKERHUB_CREDS_PSW}" | docker login -u "${DOCKERHUB_CREDS_USR}" --password-stdin
                     docker build -t ${IMAGE_NAME}:latest -t ${IMAGE_NAME}:${BUILD_NUMBER} .
@@ -81,7 +83,6 @@ pipeline {
                 '''
             }
         }
-    }
 
     post {
         always {
