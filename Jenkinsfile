@@ -67,10 +67,7 @@ ENVEOF
 
         stage('Docker Image Release') {
             when {
-                allOf {
-                    changeRequest()
-                    expression { env.CHANGE_TARGET == 'main' }
-                }
+                branch 'main'
             }
             steps {
                 sh '''
