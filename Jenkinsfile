@@ -39,10 +39,10 @@ pipeline {
                     pip install -r app/requirements.txt
                     
                     # Create .env file from Jenkins credentials
-                    cat > app/.env << EOF
-                    ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
-                    VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
-                    EOF
+                    cat > app/.env << 'ENVEOF'
+ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
+VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
+ENVEOF
                 '''
             }
         }
@@ -67,13 +67,12 @@ pipeline {
 
         stage('Docker Image Release') {
             when {
-                anyOf {
-                    branch 'main'
-                    branch 'stage'
+                allOf {
+                    changeRequest()
+                    expression { env.CHANGE_TARGET == 'main' }
                 }
             }
             steps {
-                echo "Triggering Docker release on ${BRANCH_NAME} branch..."
                 sh '''
                     echo "${DOCKERHUB_CREDS_PSW}" | docker login -u "${DOCKERHUB_CREDS_USR}" --password-stdin
                     docker build -t ${IMAGE_NAME}:latest -t ${IMAGE_NAME}:${BUILD_NUMBER} .
