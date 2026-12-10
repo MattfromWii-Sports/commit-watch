@@ -105,10 +105,10 @@ ENVEOF
             ]
 
             sh '''
-                curl -sS -X POST https://webexapis.com/v1/messages \
+                curl -i -X POST https://webexapis.com/v1/messages \
                   -H "Authorization: Bearer $WEBEX_BOT_TOKEN" \
                   -H "Content-Type: application/json" \
-                  -d @webex-payload.json || true
+                  -d @webex-payload.json
             '''
         }
         sh 'docker logout || true'
