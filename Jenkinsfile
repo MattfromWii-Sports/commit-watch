@@ -39,7 +39,7 @@ pipeline {
                     pip install -r app/requirements.txt
                     
                     # Create .env file from Jenkins credentials
-                    cat > app/.env
+                    cat > app/.env << ENVEOF
 ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
 VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
 ENVEOF
