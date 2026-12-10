@@ -14,5 +14,5 @@ class TestCommitWatchDummy(unittest.TestCase):
         self.assertIn(status, ["SUCCESS", "FAILURE"])
 
     # Uncomment this test temporarily when you want to demo a failing build in Jenkins/Webex:
-     def test_intentional_failure_demo(self):
-         self.assertEqual(1, 2, "Simulated test failure for CI/CD demo")
+     # def test_intentional_failure_demo(self):
+     #     self.assertEqual(1, 2, "Simulated test failure for CI/CD demo")
