@@ -19,7 +19,14 @@ with patch("dotenv.load_dotenv"):
         code = f.read()
         # Remove the main loop - everything after "# -----------" before "while True:"
         code = code.split('if __name__ == "__main__":')[0] if 'if __name__ == "__main__":' in code else code.split("while True:")[0]  # Only get functions, not main loop
-        exec(code, _script_globals)
+
+        # Provide dummy API keys so getApiKey() doesn't prompt for input
+        # (the module-level getApiKey calls run during exec, above the truncation point)
+        with patch.dict(os.environ, {
+            "ABUSEIPDB_API_KEY": "test-key",
+            "VIRUSTOTAL_API_KEY": "test-key",
+        }):
+            exec(code, _script_globals)
 
 # Extract functions we need
 isValidIp = _script_globals['isValidIp']
