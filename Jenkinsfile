@@ -4,9 +4,9 @@ pipeline {
     environment {
         VENV_DIR = ".venv"
         IMAGE_NAME = "matthewdocker26/commit-watch"
-        WEBEX_BOT_TOKEN = credentials('MmI3NTFlMmYtM2Y5OS00ZGUzLWJkNGQtZTgyMTlmNDUzNGZhYTk0MTY3M2YtMWM2_PS65_8ff5927a-d061-410c-b007-22c452dfde0c')
+        WEBEX_BOT_TOKEN = credentials('webex-bot-token')
         DOCKERHUB_CREDS = credentials('DOCKERHUB_CREDS')
-        WEBEX_ROOM_ID = credentials('Y2lzY29zcGFyazovL3VybjpURUFNOnVzLXdlc3QtMl9yL1JPT00vNDQ5MDg0YzAtZjJhYS0xMWYxLWJlMGUtYWRjZjQ0NTQzNzRi')
+        WEBEX_ROOM_ID = credentials('webex-room-id')
         
         // API keys from Jenkins credentials
         ABUSEIPDB_API_KEY = credentials('abuseipdb-api-key')
@@ -112,5 +112,6 @@ ENVEOF
             '''
         }
         sh 'docker logout || true'
+    }
     }
 }
