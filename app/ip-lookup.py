@@ -15,6 +15,39 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ------------
+# API key handling
+# ------------
+
+def getApiKey(name, env_key, prompt):
+    key = os.getenv(env_key)
+
+    if not key:
+        # No key found, ask the user for one
+        try:
+            print(f"\n{prompt}")
+            while not key:
+                key = input(f"{name} API Key: ").strip()
+                if not key:
+                    print("A key is required to use this feature. Please enter a valid API key.")
+        except EOFError:
+            return None
+
+        # Save key to .env for future runs
+        env_path = Path(__file__).parent / ".env"
+        try:
+            with open(env_path, "a", encoding="utf-8") as env_file:
+                env_file.write(f"\n{env_key}={key}\n")
+            # Reload env so the current process also sees it
+            load_dotenv(override=True)
+            print(f"{name} API key saved to {env_path}")
+        except OSError as e:
+            print(f"Could not save key to .env: {e}")
+        return key
+
+    return key
+
+
+# ------------
 # API variables
 # ------------
 
@@ -30,9 +63,12 @@ shodanInternetDbUrl = "https://internetdb.shodan.io/"
 # For checking domain names on VirusTotal
 virusTotalUrl = "https://www.virustotal.com/api/v3/domains/"
 
-# Get API keys from .env
-ABUSEIPDB_API_KEY = os.getenv("ABUSEIPDB_API_KEY")
-VIRUSTOTAL_API_KEY = os.getenv("VIRUSTOTAL_API_KEY")
+# Get API keys from .env and prompt the user if they are missing
+ABUSEIPDB_API_KEY = getApiKey("AbuseIPDB", "ABUSEIPDB_API_KEY",
+    "No AbuseIPDB API key detected (www.abuseipdb.com).")
+
+VIRUSTOTAL_API_KEY = getApiKey("VirusTotal", "VIRUSTOTAL_API_KEY",
+    "No VirusTotal API key detected (www.virustotal.com).")
 
 # ------------
 # Functions
@@ -132,6 +168,11 @@ def checkAbuseDomain(domain):
 # Function to check if IP is reported on AbuseIPDB
 def checkAbuseIpDb(ip):
     if not ip:
+        return None
+
+    # Cannot query without an API key
+    if not ABUSEIPDB_API_KEY:
+        print("AbuseIPDB Error: Missing or invalid API Key.")
         return None
 
     # Setup API Key and return JSON data

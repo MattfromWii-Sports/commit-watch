@@ -19,9 +19,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application files
 COPY app/ .
 
-# Set environment variables (these will be overridden by Jenkins or docker run -e)
-ENV ABUSEIPDB_API_KEY=""
-ENV VIRUSTOTAL_API_KEY=""
-
 # Run the application
 CMD ["python", "ip-lookup.py"]

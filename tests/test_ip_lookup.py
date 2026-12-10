@@ -19,7 +19,14 @@ with patch("dotenv.load_dotenv"):
         code = f.read()
         # Remove the main loop - everything after "# -----------" before "while True:"
         code = code.split('if __name__ == "__main__":')[0] if 'if __name__ == "__main__":' in code else code.split("while True:")[0]  # Only get functions, not main loop
-        exec(code, _script_globals)
+
+        # Provide dummy API keys so getApiKey() doesn't prompt for input
+        # (the module-level getApiKey calls run during exec, above the truncation point)
+        with patch.dict(os.environ, {
+            "ABUSEIPDB_API_KEY": "test-key",
+            "VIRUSTOTAL_API_KEY": "test-key",
+        }):
+            exec(code, _script_globals)
 
 # Extract functions we need
 isValidIp = _script_globals['isValidIp']
@@ -551,6 +558,75 @@ class TestDownloadResults:
         assert "Could not retrieve IP geolocation data." in content
         assert "Port & vulnerability data unavailable." in content
         assert "AbuseIPDB data unavailable." in content
+
+    def test_download_domain_not_found(self, tmp_path):
+        """Test downloading domain report when domain is not found in VirusTotal"""
+        filepath = tmp_path / "test_domain_not_found.txt"
+        abuse_data = {"query_status": "not_found"}
+
+        downloadDomain(None, abuse_data, filename=str(filepath))
+
+        assert filepath.exists()
+        content = filepath.read_text(encoding="utf-8")
+        assert "Domain not found in VirusTotal database." in content
+
+    def test_download_ip_suspicious_confidence(self, tmp_path):
+        """Test downloading IP report when abuse confidence score is >= 25"""
+        filepath = tmp_path / "test_ip_suspicious.txt"
+        ip_data = {
+            "status": "success",
+            "query": "198.51.100.50",
+            "country": "United States",
+            "regionName": "Texas",
+            "city": "Dallas",
+            "lat": 32.7767,
+            "lon": -96.797,
+            "isp": "Example ISP",
+            "as": "AS64512 Example",
+        }
+        abuse_data = {
+            "totalReports": 12,
+            "abuseConfidenceScore": 75,
+            "lastReportedAt": "2026-12-01T10:00:00+00:00",
+            "usageType": "Data Center/Web Hosting/Transit",
+            "isWhitelisted": False,
+            "ipAddress": "198.51.100.50",
+        }
+
+        downloadIP(ip_data, abuse_data, "Reachable", None, None, filename=str(filepath))
+
+        assert filepath.exists()
+        content = filepath.read_text(encoding="utf-8")
+        assert "Status:            REPORTED / SUSPICIOUS" in content
+        assert "Abuse Confidence:  75%" in content
+
+
+    class TestOutputDomain:
+        """Test console output formatting for domain lookups"""
+
+    def test_output_domain_flagged(self, capsys):
+        domain_data = {
+            "domain_name": "example-bad.com",
+            "registrar": "Example Registrar",
+            "name_servers": ["ns1.example.com"],
+        }
+        abuse_data = {
+            "query_status": "success",
+            "last_analysis_stats": {
+                "malicious": 3,
+                "suspicious": 1,
+                "undetected": 10,
+                "harmless": 50,
+            },
+            "link": "https://www.virustotal.com/gui/domain/example-bad.com",
+        }
+
+        outputDomain(domain_data, abuse_data)
+        captured = capsys.readouterr().out
+
+        assert "Domain: example-bad.com" in captured
+        assert "VirusTotal Status: FLAGGED / MALICIOUS" in captured
+        assert "Malicious: 3" in captured
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
