@@ -76,13 +76,12 @@ ENVEOF
                 }
             }
             steps {
-                sh '''
-                    echo "${DOCKERHUB_CREDS_PSW}" | docker login -u "${DOCKERHUB_CREDS_USR}" --password-stdin
+                sh """
+                    printf '%s' "${DOCKERHUB_CREDS_PSW}" | docker login -u "${DOCKERHUB_CREDS_USR}" --password-stdin
                     docker build -t ${IMAGE_NAME}:latest -t ${IMAGE_NAME}:${BUILD_NUMBER} .
                     docker push ${IMAGE_NAME}:latest
                     docker push ${IMAGE_NAME}:${BUILD_NUMBER}
-                    docker logout
-                '''
+                """
             }
         }
     }
@@ -93,6 +92,7 @@ ENVEOF
                 def buildStatus = currentBuild.currentResult ?: 'SUCCESS'
                 echo "Pipeline finished with status: ${buildStatus} (Webex notification script pending teammate)"
             }
+            sh 'docker logout || true'
         }
     }
 }
