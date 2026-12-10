@@ -20,6 +20,7 @@ pipeline {
                 sh '''
                     echo "Branch: ${BRANCH_NAME}"
                     echo "Change Target: ${CHANGE_TARGET}"
+                    echo "Change ID: ${CHANGE_ID}"
                     echo "Commit: $(git rev-parse --short HEAD)"
                     echo "Author: $(git log -1 --pretty=format:'%an')"
                 '''
@@ -38,10 +39,10 @@ pipeline {
                     pip install -r app/requirements.txt
                     
                     # Create .env file from Jenkins credentials
-                    cat > app/.env << EOF
-                    ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
-                    VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
-                    EOF
+                    cat > app/.env << 'ENVEOF'
+ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
+VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
+ENVEOF
                 '''
             }
         }
@@ -66,9 +67,12 @@ pipeline {
 
         stage('Docker Image Release') {
             when {
-                allOf {
-                    changeRequest()
-                    expression { env.CHANGE_TARGET == 'main' }
+                anyOf {
+                    branch 'main'
+                    allOf {
+                        changeRequest()
+                        expression { env.CHANGE_TARGET == 'main' }
+                    }
                 }
             }
             steps {

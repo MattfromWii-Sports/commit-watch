@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.example
+.venv
+.pytest_cache
+__pycache__
+tests/
+Jenkinsfile
+README.md
+.bandit
+.gitkeep
