@@ -6,7 +6,7 @@ pipeline {
         IMAGE_NAME = "matthewdocker26/commit-watch"
         WEBEX_BOT_TOKEN = credentials('webex-bot-token')
         DOCKERHUB_CREDS = credentials('DOCKERHUB_CREDS')
-        // WEBEX_ROOM_ID   = credentials('')
+        WEBEX_ROOM_ID = credentials('webex-room-id')
         
         // API keys from Jenkins credentials
         ABUSEIPDB_API_KEY = credentials('abuseipdb-api-key')
@@ -39,7 +39,7 @@ pipeline {
                     pip install -r app/requirements.txt
                     
                     # Create .env file from Jenkins credentials
-                    cat > app/.env << 'ENVEOF'
+                    cat > app/.env << ENVEOF
 ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
 VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
 ENVEOF
@@ -87,12 +87,37 @@ ENVEOF
     }
 
     post {
-        always {
-            script {
-                def buildStatus = currentBuild.currentResult ?: 'SUCCESS'
-                echo "Pipeline finished with status: ${buildStatus} (Webex notification script pending teammate)"
-            }
-            sh 'docker logout || true'
+    always {
+        script {
+            def status = currentBuild.currentResult ?: 'SUCCESS'
+            def icon = status == 'SUCCESS' ? '✅' : (status == 'UNSTABLE' ? '⚠️' : '❌')
+            def commit = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+            def author = sh(script: "git log -1 --pretty=format:'%an'", returnStdout: true).trim()
+
+            def message = """${icon} **${status}**: ${env.JOB_NAME} #${env.BUILD_NUMBER}
+- Branch: ${env.BRANCH_NAME ?: 'n/a'}
+- Commit: ${commit} by ${author}
+- [Build link](${env.BUILD_URL})"""
+
+            writeJSON file: 'webex-payload.json', json: [
+                roomId  : env.WEBEX_ROOM_ID,
+                markdown: message
+            ]
+            sh '''
+                echo "Token length: $(printf '%s' "$WEBEX_BOT_TOKEN" | wc -c)"
+                echo "Room ID length: $(printf '%s' "$WEBEX_ROOM_ID" | wc -c)"
+                curl -s https://webexapis.com/v1/people/me -H "Authorization: Bearer $WEBEX_BOT_TOKEN" | head -c 300
+                echo
+                curl -s https://webexapis.com/v1/rooms -H "Authorization: Bearer $WEBEX_BOT_TOKEN" | head -c 300
+            '''
+            sh '''
+                curl -i -X POST https://webexapis.com/v1/messages \
+                  -H "Authorization: Bearer $WEBEX_BOT_TOKEN" \
+                  -H "Content-Type: application/json" \
+                  -d @webex-payload.json
+            '''
         }
+        sh 'docker logout || true'
+    }
     }
 }
