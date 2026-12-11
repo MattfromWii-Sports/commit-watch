@@ -104,14 +104,7 @@ ENVEOF
                 markdown: message
             ]
             sh '''
-                echo "Token length: $(printf '%s' "$WEBEX_BOT_TOKEN" | wc -c)"
-                echo "Room ID length: $(printf '%s' "$WEBEX_ROOM_ID" | wc -c)"
-                curl -s https://webexapis.com/v1/people/me -H "Authorization: Bearer $WEBEX_BOT_TOKEN" | head -c 300
-                echo
-                curl -s https://webexapis.com/v1/rooms -H "Authorization: Bearer $WEBEX_BOT_TOKEN" | head -c 300
-            '''
-            sh '''
-                curl -i -X POST https://webexapis.com/v1/messages \
+                curl -s -X POST https://webexapis.com/v1/messages \
                   -H "Authorization: Bearer $WEBEX_BOT_TOKEN" \
                   -H "Content-Type: application/json" \
                   -d @webex-payload.json
