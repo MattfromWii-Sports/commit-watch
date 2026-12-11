@@ -105,65 +105,65 @@ def getDomainInfo(domain):
         return None
 
 # Function to check if domain is reported on VirusTotal
-# def checkAbuseDomain(domain):
-#     if not domain:
-#         return None
+def checkAbuseDomain(domain):
+    if not domain:
+        return None
 
-#     if not VIRUSTOTAL_API_KEY:
-#         print("VirusTotal Error: Missing or invalid API Key.")
-#         return None
+    if not VIRUSTOTAL_API_KEY:
+        print("VirusTotal Error: Missing or invalid API Key.")
+        return None
 
-#     # Setup API Key header
-#     headers = {
-#         "x-apikey": VIRUSTOTAL_API_KEY
-#     }
+    # Setup API Key header
+    headers = {
+        "x-apikey": VIRUSTOTAL_API_KEY
+    }
 
-#     try:
-#         # Query VirusTotal 
-#         response = requests.get(f"{virusTotalUrl}{domain}", headers=headers, timeout=5)
+    try:
+        # Query VirusTotal 
+        response = requests.get(f"{virusTotalUrl}{domain}", headers=headers, timeout=5)
 
-#         # Upon successful response
-#         if response.status_code == 200:
-#             data = response.json().get("data", {})
-#             attributes = data.get("attributes", {})
-#             last_analysis_stats = attributes.get("last_analysis_stats", {})
+        # Upon successful response
+        if response.status_code == 200:
+            data = response.json().get("data", {})
+            attributes = data.get("attributes", {})
+            last_analysis_stats = attributes.get("last_analysis_stats", {})
             
-#             # Generate virus total link
-#             link = f"https://www.virustotal.com/gui/domain/{domain}"
+            # Generate virus total link
+            link = f"https://www.virustotal.com/gui/domain/{domain}"
 
-#             return {
-#                 "domain": domain,
-#                 "last_analysis_date": attributes.get("last_analysis_date"),
-#                 "malicious": last_analysis_stats.get("malicious", 0),
-#                 "suspicious": last_analysis_stats.get("suspicious", 0),
-#                 "undetected": last_analysis_stats.get("undetected", 0),
-#                 "harmless": last_analysis_stats.get("harmless", 0),
-#                 "timeout": last_analysis_stats.get("timeout", 0),
-#                 "link": link,
-#                 "query_status": "success"
-#             }
+            return {
+                "domain": domain,
+                "last_analysis_date": attributes.get("last_analysis_date"),
+                "malicious": last_analysis_stats.get("malicious", 0),
+                "suspicious": last_analysis_stats.get("suspicious", 0),
+                "undetected": last_analysis_stats.get("undetected", 0),
+                "harmless": last_analysis_stats.get("harmless", 0),
+                "timeout": last_analysis_stats.get("timeout", 0),
+                "link": link,
+                "query_status": "success"
+            }
 
-#         # Upon failure (Incorrect API Key or domain not found)
-#         elif response.status_code == 401:
-#             print("VirusTotal Error: Invalid or missing API Key.")
-#             return None
+        # Upon failure (Incorrect API Key or domain not found)
+        elif response.status_code == 401:
+            print("VirusTotal Error: Invalid or missing API Key.")
+            return None
 
-#         elif response.status_code == 404:
-#             print(f"VirusTotal: Domain {domain} not found in database.")
-#             return {
-#                 "domain": domain,
-#                 "query_status": "not_found"
-#             }
+        elif response.status_code == 404:
+            print(f"VirusTotal: Domain {domain} not found in database.")
+            return {
+                "domain": domain,
+                "query_status": "not_found"
+            }
 
-#         # Failback (other errors)
-#         else:
-#             print(f"VirusTotal Error: HTTP {response.status_code}")
-#             return None
+        # Failback (other errors)
+        else:
+            print(f"VirusTotal Error: HTTP {response.status_code}")
+            return None
 
-#     # Could not reach VirusTotal API
-#     except Exception as e:
-#         print(f"An error occurred querying VirusTotal: {e}")
-#         return None
+    # Could not reach VirusTotal API
+    except Exception as e:
+        print(f"An error occurred querying VirusTotal: {e}")
+        return None
 
 # Function to check if IP is reported on AbuseIPDB
 def checkAbuseIpDb(ip):

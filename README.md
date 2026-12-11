@@ -1,10 +1,18 @@
-# commit-watch
+# CommitWatch: A GitHub-Triggered CI/CD Deployment Tracker
 
-A Python CLI tool for IP address and domain name investigation. Given an IP or domain, it queries multiple threat intelligence APIs to produce a geolocation, abuse reputation, open port, and WHOIS report. A Jenkins CI/CD pipeline runs security checks, unit tests, and publishes a Docker image on every commit.
+A Python CLI tool for IP address and domain name investigation, backed by a fully automated CI/CD pipeline. Pushing to GitHub triggers Jenkins via a webhook, which runs security checks, unit tests, and other steps. The result of the CI/CD pipeline is published to a Webex room.
+
+---
+
+## Overview
+
+CommitWatch integrates GitHub webhooks with a Jenkins pipeline hosted on an AWS EC2 instance. Every commit or pull request automatically runs the pipeline. Developers receive real-time pass/fail notifications in Webex Teams without any manual intervention.
 
 ---
 
 ## Features
+
+### IP & Domain Investigation (Python CLI)
 
 - **IP Lookup** — geolocation, ISP, and ASN via [ip-api.com](http://ip-api.com)
 - **Abuse Check** — abuse confidence score and report history via [AbuseIPDB](https://www.abuseipdb.com)
@@ -15,16 +23,52 @@ A Python CLI tool for IP address and domain name investigation. Given an IP or d
 - **Report Download** — saves results to a timestamped `.txt` file in your Downloads folder
 - **API Key Persistence** — prompts for missing API keys on first run and saves them to `app/.env`
 
+### CI/CD Pipeline
+
+- GitHub webhook triggers Jenkins on every push or pull request
+- Automated security scanning, unit testing, and Docker image release
+- Build status notifications posted to Webex Teams after every run
+
+---
+
+## System Architecture
+
+```
+Developer
+   │
+   ▼ Push / Pull Request
+GitHub Repository
+   │
+   ▼ GitHub Webhook
+Jenkins (AWS EC2 Instance)
+   │
+   ├── Checkout and Information
+   ├── Virtual Environment Setup
+   ├── Security and Vulnerability Checks (Bandit)
+   ├── Unit and Integration Tests (pytest)
+   ├── Docker Image Release → Docker Hub  [main branch only]
+   │
+   ▼ Post-build
+Webex Teams (Build Status Notification)
+```
+
 ---
 
 ## Project Structure
 
 ```
 commit-watch/
-├── app/     # Main application
-├── tests/   # Unit and integration tests
+├── app/
+│   ├── ip-lookup.py        # Main CLI application
+│   ├── requirements.txt    # Python dependencies
+│   ├── .env                # API keys (not committed)
+│   └── .env.example        # Template for required keys
+├── tests/
+│   ├── test_ip_lookup.py   # Unit and integration tests
+│   ├── commit_test.py      # Pipeline validation tests
+│   └── test_dummy.py
 ├── Dockerfile
-├── Jenkinsfile
+└── Jenkinsfile
 ```
 
 ---
@@ -54,6 +98,7 @@ cd commit-watch
 
 ```bash
 python -m venv .venv
+
 # Windows
 .venv\Scripts\activate
 # macOS/Linux
@@ -92,7 +137,7 @@ python ip-lookup.py
 ```
 
 At the prompt, enter:
-- An **IPv4 or IPv6 address** (e.g. `8.8.8.8`, `2001:4860:4860::8888`)
+- An **IPv4** (e.g. `8.8.8.8`)
 - A **domain name** (e.g. `google.com`)
 - Leave blank to look up **your own public IP**
 - Enter `q` or `quit` to exit
@@ -109,7 +154,7 @@ After each lookup, you can choose to download the results as a `.txt` file to yo
 python -m pytest tests/ -v
 ```
 
-Tests mock all external API calls so no live network requests are made. 40+ unit and integration tests cover:
+Tests mock all external API calls so no live network requests are made. Test coverage includes:
 
 - IP and domain validation
 - Geolocation, AbuseIPDB, VirusTotal, Shodan, and latency functions
@@ -118,58 +163,31 @@ Tests mock all external API calls so no live network requests are made. 40+ unit
 
 ---
 
-## Docker
-
-**Build the image**
-
-```bash
-docker build -t commit-watch .
-```
-
-**Run with API keys**
-
-```bash
-docker run -it \
-  -e ABUSEIPDB_API_KEY=your_key \
-  -e VIRUSTOTAL_API_KEY=your_key \
-  commit-watch
-```
-
 The published image is available on Docker Hub: [`matthewdocker26/commit-watch`](https://hub.docker.com/r/matthewdocker26/commit-watch)
 
 ---
 
 ## CI/CD Pipeline (Jenkins)
 
-The `Jenkinsfile` defines a pipeline that runs on every push and pull request.
+The `Jenkinsfile` defines a multi-branch pipeline that runs on every push and pull request.
 
 | Stage | Description |
 |---|---|
-| **Checkout and Information** | Prints branch, commit, and author |
-| **Setup and Install Dependencies** | Creates a virtualenv, installs dependencies, and writes `app/.env` from Jenkins credentials |
-| **Security and Vulnerability Checks** | Runs `bandit` static analysis against `app/` |
+| **Checkout and Information** | Clones the repository; logs branch, commit hash, and author |
+| **Setup and Install Dependencies** | Creates a Python virtual environment, installs `requirements.txt`, and writes `app/.env` from Jenkins credentials |
+| **Security and Vulnerability Checks** | Runs `bandit` static analysis against `app/` to catch known Python security flaws |
 | **Unit and Integration Tests** | Runs the full `pytest` suite |
 | **Docker Image Release** | Builds and pushes to Docker Hub — only on `main` or PRs targeting `main` |
-
-Build notifications (pass/fail, branch, commit, author, build link) are sent to a **Webex** room after every run.
-
-### Jenkins Credentials Required
-
-| Credential ID | Description |
-|---|---|
-| `abuseipdb-api-key` | AbuseIPDB API key |
-| `virustotal-api-key` | VirusTotal API key |
-| `DOCKERHUB_CREDS` | Docker Hub username and password |
-| `webex-bot-token` | Webex bot token |
-| `webex-room-id` | Webex room ID to post notifications to |
+| **Reporting and Notification** | Posts a build summary (status, branch, commit, author, build link) to a Webex Teams room |
 
 ---
 
-## Security
+## Branch Strategy
 
-Static analysis is handled by [Bandit](https://bandit.readthedocs.io). The `.bandit` config skips two rules that are not applicable:
+| Branch | Purpose |
+|---|---|
+| `main` | Stable, production-ready code. Docker image is published from here. |
+| `stage` | Pre-production staging. Changes from `dev` are tested here before merging to `main`. |
+| `dev` | Active development. New features and fixes are integrated here first. |
 
-- `B404` — `subprocess` import (used with `shell=False`)
-- `B603` — `subprocess` call without `shell=True` (intentional)
-
-The `tests/` directory and `.venv/` are excluded from scanning.
+Pull requests are used for all merges, enabling peer review before changes advance between branches.
