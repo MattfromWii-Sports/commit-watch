@@ -105,13 +105,13 @@ def getDomainInfo(domain):
         return None
 
 # Function to check if domain is reported on VirusTotal
-# def checkAbuseDomain(domain):
-#     if not domain:
-#         return None
+def checkAbuseDomain(domain):
+    if not domain:
+        return None
 
-#     if not VIRUSTOTAL_API_KEY:
-#         print("VirusTotal Error: Missing or invalid API Key.")
-#         return None
+    if not VIRUSTOTAL_API_KEY:
+        print("VirusTotal Error: Missing or invalid API Key.")
+        return None
 
     # Setup API Key header
     headers = {
