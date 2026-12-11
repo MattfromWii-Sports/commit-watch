@@ -21,16 +21,10 @@ A Python CLI tool for IP address and domain name investigation. Given an IP or d
 
 ```
 commit-watch/
-├── app/
-│   ├── ip-lookup.py        # Main application
-│   ├── .env                # API keys (git-ignored)
-│   └── .env.example        # Key template
-├── tests/
-│   └── test_ip_lookup.py   # Unit and integration tests
+├── app/     # Main application
+├── tests/   # Unit and integration tests
 ├── Dockerfile
 ├── Jenkinsfile
-├── .bandit                 # Bandit security scanner config
-└── requirements.txt
 ```
 
 ---
